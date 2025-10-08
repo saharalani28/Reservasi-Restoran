@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Reservasi Restoran</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@18.2.0",
+          "react-dom/client": "https://esm.sh/react-dom@18.2.0/client"
+        }
+      }
+    </script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #ffffff;
+        min-height: 100vh;
+        padding: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: manipulation;
+      }
+
+      .app-container {
+        max-width: 900px;
+        width: 100%;
+        background: linear-gradient(135deg, #fffbe7 60%, #fef08a 100%);
+        border-radius: 24px;
+        padding: 30px 25px;
+        box-shadow: 0 8px 32px rgba(234, 179, 8, 0.2);
+        border: 2.5px solid #eab308;
+        transition: all 0.3s ease;
+      }
+
+      .app-container:hover {
+        box-shadow: 0 12px 40px rgba(234, 179, 8, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .app-title {
+        text-align: center;
+        color: #eab308;
+        margin-bottom: 16px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        font-size: 1.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        animation: glow 3s infinite;
+        transition: all 0.3s ease;
+      }
+
+      .app-title:hover {
+        transform: scale(1.02);
+      }
+
+      .rotating-star {
+        font-size: 1.6rem;
+        animation: rotate 4s infinite linear;
+        transition: all 0.3s ease;
+      }
+
+      .rotating-star:hover {
+        animation-duration: 2s;
+        transform: scale(1.2);
+      }
+
+      .title-text {
+        min-width: 280px;
+        text-align: center;
+      }
+
+      .blinking-cursor {
+        animation: blink 0.7s infinite;
+      }
+
+      .queue-info {
+        background: rgba(234, 179, 8, 0.09);
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin-bottom: 15px;
+        color: #bfa14a;
+        font-size: 0.95rem;
+        box-shadow: 0 1px 6px rgba(234, 179, 8, 0.13);
+        border-left: 4px solid #eab308;
+        transition: all 0.3s ease;
+      }
+
+      .queue-info:hover {
+        background: rgba(234, 179, 8, 0.15);
+        transform: translateX(5px);
+        box-shadow: 0 3px 12px rgba(234, 179, 8, 0.2);
+      }
+
+      .queue-info b {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 1rem;
+      }
+
+      .queue-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .stat-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        border-bottom: 1px dashed rgba(234, 179, 8, 0.2);
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        justify-content: center;
+      }
+
+      .btn {
+        font-weight: 700;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        flex: 1;
+        min-width: 100px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        touch-action: manipulation;
+      }
+
+      .btn::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.3),
+          transparent
+        );
+        transition: left 0.5s;
+      }
+
+      .btn:hover::before {
+        left: 100%;
+      }
+
+      .btn-undo {
+        background: #fde047;
+        color: #bfa14a;
+      }
+
+      .btn-undo:hover {
+        background: #facc15;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
+      }
+
+      .btn-redo {
+        background: #fef08a;
+        color: #bfa14a;
+      }
+
+      .btn-redo:hover {
+        background: #fde047;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
+      }
+
+      .btn-clear {
+        background: #64748b;
+        color: #fff;
+      }
+
+      .btn-clear:hover {
+        background: #475569;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(100, 116, 139, 0.3);
+      }
+
+      .btn:hover:not(:disabled) {
+        opacity: 0.9;
+        transform: translateY(-2px);
+      }
+
+      .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+        transform: none !important;
+      }
+
+      .reservation-form {
+        background: rgba(234, 179, 8, 0.07);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 8px rgba(234, 179, 8, 0.13);
+        border: 1.5px solid rgba(234, 179, 8, 0.27);
+        transition: all 0.3s ease;
+      }
+
+      .reservation-form:hover {
+        background: rgba(234, 179, 8, 0.1);
+        box-shadow: 0 4px 16px rgba(234, 179, 8, 0.2);
+        transform: translateY(-2px);
+      }
+
+      .form-row {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+      }
+
+      .form-group {
+        flex: 1;
+        min-width: 150px;
+        transition: all 0.3s ease;
+      }
+
+      .form-group:hover {
+        transform: translateY(-2px);
+      }
+
+      .form-group label {
+        font-weight: 600;
+        color: #bfa14a;
+        margin-bottom: 6px;
+        display: block;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+      }
+
+      .form-group:hover label {
+        color: #eab308;
+        transform: translateX(5px);
+      }
+
+      .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 1.5px solid #eab308;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        background: #fffbe7;
+        box-shadow: 0 1px 4px rgba(234, 179, 8, 0.13);
+        transition: all 0.3s ease;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      .form-control:focus {
+        border-color: #eab308;
+        background: #fff;
+        box-shadow: 0 4px 20px rgba(234, 179, 8, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .form-control:hover {
+        border-color: #d97706;
+        box-shadow: 0 2px 8px rgba(234, 179, 8, 0.2);
+      }
+
+      .customer-type-select {
+        width: 100%;
+        padding: 12px;
+        border: 1.5px solid #eab308;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        background: #fffbe7;
+        box-shadow: 0 1px 4px rgba(234, 179, 8, 0.13);
+        cursor: pointer;
+        font-weight: 600;
+        color: #bfa14a;
+        transition: all 0.3s ease;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      .customer-type-select:focus {
+        border-color: #eab308;
+        background: #fff;
+        box-shadow: 0 4px 20px rgba(234, 179, 8, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .customer-type-select:hover {
+        border-color: #d97706;
+        box-shadow: 0 2px 8px rgba(234, 179, 8, 0.2);
+      }
+
+      .sort-type-select {
+        width: 100%;
+        padding: 12px;
+        border: 1.5px solid #eab308;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        background: #fffbe7;
+        box-shadow: 0 1px 4px rgba(234, 179, 8, 0.13);
+        cursor: pointer;
+        font-weight: 600;
+        color: #bfa14a;
+        transition: all 0.3s ease;
+        outline: none;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      .sort-type-select:focus {
+        border-color: #eab308;
+        background: #fff;
+        box-shadow: 0 4px 20px rgba(234, 179, 8, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .sort-type-select:hover {
+        border-color: #d97706;
+        box-shadow: 0 2px 8px rgba(234, 179, 8, 0.2);
+      }
+
+      .btn-primary {
+        background: linear-gradient(90deg, #eab308 0%, #bfa14a 100%);
+        color: #fff;
+        font-weight: 700;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 0;
+        font-size: 1rem;
+        cursor: pointer;
+        width: 100%;
+        box-shadow: 0 2px 8px rgba(234, 179, 8, 0.2);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        touch-action: manipulation;
+      }
+
+      .btn-primary::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.4),
+          transparent
+        );
+        transition: left 0.5s;
+      }
+
+      .btn-primary:hover::before {
+        left: 100%;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        opacity: 0.9;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(234, 179, 8, 0.4);
+      }
+
+      .queues-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .queue-section {
+        flex: 1;
+        min-width: 280px;
+        background: rgba(255, 255, 255, 0.82);
+        border-radius: 16px;
+        box-shadow: 0 2px 12px rgba(234, 179, 8, 0.13);
+        padding: 18px 15px;
+        max-height: 50vh;
+        overflow-y: auto;
+        transition: all 0.3s ease;
+      }
+
+      .queue-section:hover {
+        box-shadow: 0 6px 20px rgba(234, 179, 8, 0.2);
+        transform: translateY(-3px);
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      .queue-title {
+        color: #bfa14a;
+        margin-top: 0;
+        margin-bottom: 12px;
+        font-size: 1.1rem;
+        font-weight: 800;
+        transition: all 0.3s ease;
+        padding: 8px 0;
+        border-bottom: 2px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .queue-section:hover .queue-title {
+        color: #eab308;
+        border-bottom-color: #eab308;
+        transform: translateX(5px);
+      }
+
+      .queue-count {
+        background: #eab308;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+      }
+
+      .reservation-card {
+        background: rgba(234, 179, 8, 0.13);
+        border-radius: 14px;
+        padding: 15px;
+        box-shadow: 0 2px 12px rgba(234, 179, 8, 0.13);
+        border: 1.5px solid rgba(234, 179, 8, 0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 10px;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .reservation-card:hover {
+        background: rgba(234, 179, 8, 0.2);
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 6px 16px rgba(234, 179, 8, 0.25);
+        border-color: rgba(234, 179, 8, 0.4);
+      }
+
+      .reservation-card.animate-in {
+        animation: slowMotionDrop 1.2s ease-out forwards;
+      }
+
+      .reservation-card.vip {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde047 100%);
+        border: 2px solid #eab308;
+      }
+
+      .reservation-card.vip:hover {
+        background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 6px 20px rgba(234, 179, 8, 0.4);
+      }
+
+      .reservation-card.vip.animate-in {
+        animation: slowMotionDropVIP 1.5s ease-out forwards;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        margin-bottom: 4px;
+        font-weight: 700;
+        color: #bfa14a;
+        flex-wrap: wrap;
+        transition: all 0.3s ease;
+      }
+
+      .reservation-card:hover .card-header {
+        color: #eab308;
+      }
+
+      .vip-badge {
+        background: #eab308;
+        color: #fff;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+        transition: all 0.3s ease;
+      }
+
+      .reservation-card:hover .vip-badge {
+        background: #d97706;
+        transform: scale(1.1);
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-left: 6px;
+        transition: all 0.3s ease;
+      }
+
+      .reservation-card:hover .status-badge {
+        transform: scale(1.05);
+      }
+
+      .badge-waiting {
+        background: #fef9c3;
+        color: #bfa14a;
+        border: 1px solid #eab308;
+      }
+
+      .reservation-card:hover .badge-waiting {
+        background: #fde047;
+        color: #b45309;
+      }
+
+      .badge-completed {
+        background: #a7f3d0;
+        color: #047857;
+        border: 1px solid #10b981;
+      }
+
+      .reservation-card:hover .badge-completed {
+        background: #6ee7b7;
+        color: #065f46;
+      }
+
+      .card-detail {
+        font-size: 0.9rem;
+        color: #bfa14a;
+        margin-bottom: 3px;
+        transition: all 0.3s ease;
+      }
+
+      .reservation-card:hover .card-detail {
+        color: #92400e;
+      }
+
+      .empty-message {
+        color: #bfa14a;
+        font-style: italic;
+        text-align: center;
+        padding: 20px;
+        transition: all 0.3s ease;
+      }
+
+      .queue-section:hover .empty-message {
+        color: #eab308;
+        transform: scale(1.05);
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        padding: 15px;
+        animation: fadeIn 0.3s ease;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 4px 32px rgba(234, 179, 8, 0.2);
+        border: 2.5px solid #eab308;
+        padding: 0;
+        max-width: 400px;
+        width: 100%;
+        transition: all 0.3s ease;
+        animation: slideUp 0.3s ease;
+        overflow: hidden;
+      }
+
+      .modal-content:hover {
+        box-shadow: 0 8px 40px rgba(234, 179, 8, 0.3);
+        transform: translateY(-5px);
+      }
+
+      .modal-header {
+        background: linear-gradient(90deg, #eab308 0%, #bfa14a 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .modal-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 5px;
+      }
+
+      .modal-subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .modal-body {
+        padding: 20px;
+      }
+
+      .reservation-details {
+        background: #fef9c3;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+      }
+
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding: 5px 0;
+        border-bottom: 1px dashed rgba(234, 179, 8, 0.3);
+      }
+
+      .detail-row:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+
+      .detail-label {
+        font-weight: 600;
+        color: #bfa14a;
+      }
+
+      .detail-value {
+        color: #92400e;
+        font-weight: 500;
+        text-align: right;
+      }
+
+      .modal-footer {
+        padding: 0 20px 20px;
+        display: flex;
+        gap: 10px;
+      }
+
+      .btn-call {
+        background: linear-gradient(90deg, #10b981 0%, #047857 100%);
+        color: white;
+        flex: 2;
+      }
+
+      .btn-close {
+        background: linear-gradient(90deg, #64748b 0%, #475569 100%);
+        color: white;
+        flex: 1;
+      }
+
+      @keyframes blink {
+        0%,
+        50% {
+          opacity: 1;
+        }
+        51%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes rotate {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes glow {
+        0%,
+        100% {
+          text-shadow: 0 0 10px rgba(234, 179, 8, 0.3);
+        }
+        50% {
+          text-shadow: 0 0 30px rgba(234, 179, 8, 0.8),
+            0 0 40px rgba(234, 179, 8, 0.5);
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Animasi Slow Motion untuk Reservasi Baru */
+      @keyframes slowMotionDrop {
+        0% {
+          opacity: 0;
+          transform: translateY(-50px) scale(0.8);
+        }
+        20% {
+          opacity: 0.3;
+          transform: translateY(-30px) scale(0.85);
+        }
+        40% {
+          opacity: 0.6;
+          transform: translateY(-10px) scale(0.9);
+        }
+        60% {
+          opacity: 0.8;
+          transform: translateY(5px) scale(0.95);
+        }
+        80% {
+          opacity: 0.9;
+          transform: translateY(10px) scale(0.98);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes slowMotionDropVIP {
+        0% {
+          opacity: 0;
+          transform: translateY(-80px) scale(0.7);
+        }
+        20% {
+          opacity: 0.3;
+          transform: translateY(-60px) scale(0.75);
+        }
+        40% {
+          opacity: 0.6;
+          transform: translateY(-40px) scale(0.8);
+        }
+        60% {
+          opacity: 0.8;
+          transform: translateY(-20px) scale(0.85);
+        }
+        80% {
+          opacity: 0.9;
+          transform: translateY(-5px) scale(0.9);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      /* Scrollbar styling */
+      .queue-section::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .queue-section::-webkit-scrollbar-track {
+        background: rgba(234, 179, 8, 0.1);
+        border-radius: 10px;
+      }
+
+      .queue-section::-webkit-scrollbar-thumb {
+        background: rgba(234, 179, 8, 0.3);
+        border-radius: 10px;
+      }
+
+      .queue-section::-webkit-scrollbar-thumb:hover {
+        background: rgba(234, 179, 8, 0.5);
+      }
+
+      /* Responsive Design untuk HP */
+      @media (max-width: 480px) {
+        body {
+          padding: 10px;
+        }
+
+        .app-container {
+          padding: 20px 15px;
+          border-radius: 20px;
+        }
+
+        .app-title {
+          font-size: 1.5rem;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .title-text {
+          min-width: unset;
+        }
+
+        .rotating-star {
+          font-size: 1.4rem;
+        }
+
+        .queue-info {
+          padding: 10px 12px;
+          font-size: 0.9rem;
+        }
+
+        .queue-stats {
+          grid-template-columns: 1fr;
+        }
+
+        .action-buttons {
+          flex-direction: row;
+          gap: 6px;
+        }
+
+        .btn {
+          min-width: 80px;
+          padding: 8px 12px;
+          font-size: 0.85rem;
+        }
+
+        .reservation-form {
+          padding: 15px;
+        }
+
+        .form-row {
+          gap: 12px;
+        }
+
+        .form-group {
+          flex: 1 1 100%;
+        }
+
+        .queues-container {
+          gap: 15px;
+        }
+
+        .queue-section {
+          flex: 1 1 100%;
+          padding: 15px 12px;
+        }
+
+        .reservation-card {
+          padding: 12px;
+        }
+
+        .card-header {
+          font-size: 0.95rem;
+        }
+
+        .card-detail {
+          font-size: 0.85rem;
+        }
+
+        .modal-content {
+          max-width: 350px;
+        }
+
+        .modal-footer {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 360px) {
+        .app-container {
+          padding: 15px 12px;
+        }
+
+        .app-title {
+          font-size: 1.3rem;
+        }
+
+        .queue-info {
+          font-size: 0.85rem;
+          padding: 8px 10px;
+        }
+
+        .btn {
+          padding: 8px 10px;
+          font-size: 0.8rem;
+          min-width: 70px;
+        }
+
+        .form-control,
+        .customer-type-select,
+        .sort-type-select {
+          padding: 10px;
+          font-size: 0.9rem;
+        }
+
+        .modal-content {
+          max-width: 320px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      import {
+        createElement as e,
+        useState,
+        useEffect,
+        createContext,
+        useContext,
+      } from "react";
+      import { createRoot } from "react-dom/client";
+
+      // Context untuk Reservasi
+      const ReservationContext = createContext();
+
+      function useReservation() {
+        return useContext(ReservationContext);
+      }
+
+      function ReservationProvider({ children }) {
+        const [queue, setQueue] = useState([]);
+        const [history, setHistory] = useState([]);
+        const [undoStack, setUndoStack] = useState([]);
+        const [redoStack, setRedoStack] = useState([]);
+        const [newReservationId, setNewReservationId] = useState(null);
+        const [sortType, setSortType] = useState(""); // Default: tidak ada pilihan
+
+        const pushUndo = () => {
+          setUndoStack((prev) => [
+            ...prev,
+            { queue: [...queue], history: [...history] },
+          ]);
+          setRedoStack([]);
+        };
+
+        const sortQueue = (queueArray, sortMethod = sortType) => {
+          if (!sortMethod) return queueArray; // Jika tidak ada pilihan sorting, kembalikan asli
+
+          return [...queueArray].sort((a, b) => {
+            switch (sortMethod) {
+              case "priority":
+                // Prioritaskan VIP terlebih dahulu, lalu urutkan berdasarkan tanggal dan waktu reservasi
+                if (a.isVIP && !b.isVIP) return -1;
+                if (!a.isVIP && b.isVIP) return 1;
+                return (
+                  new Date(a.reservationDateTime) -
+                  new Date(b.reservationDateTime)
+                );
+
+              case "time":
+                // Urutkan berdasarkan waktu reservasi (terlama ke terbaru)
+                return (
+                  new Date(a.reservationDateTime) -
+                  new Date(b.reservationDateTime)
+                );
+
+              case "date":
+                // Urutkan berdasarkan tanggal reservasi (terdekat dulu)
+                const dateA = new Date(a.reservationDateTime);
+                const dateB = new Date(b.reservationDateTime);
+
+                // Jika tanggal sama, urutkan berdasarkan waktu
+                if (dateA.toDateString() === dateB.toDateString()) {
+                  return dateA - dateB;
+                }
+                // Urutkan berdasarkan tanggal terdekat
+                return dateA - dateB;
+
+              case "people":
+                // Urutkan berdasarkan jumlah orang (terbanyak dulu)
+                if (parseInt(b.people) !== parseInt(a.people)) {
+                  return parseInt(b.people) - parseInt(a.people);
+                }
+                // Jika jumlah orang sama, urutkan berdasarkan prioritas dan tanggal
+                if (a.isVIP && !b.isVIP) return -1;
+                if (!a.isVIP && b.isVIP) return 1;
+                return (
+                  new Date(a.reservationDateTime) -
+                  new Date(b.reservationDateTime)
+                );
+
+              default:
+                return 0;
+            }
+          });
+        };
+
+        const addReservation = (reservation) => {
+          pushUndo();
+
+          // Generate ID reservasi seperti contoh: RSVT-1212MAQ
+          const randomChars = Math.random()
+            .toString(36)
+            .substring(2, 6)
+            .toUpperCase();
+          const reservationId = `RSVT-${Date.now()
+            .toString()
+            .slice(-4)}${randomChars}`;
+
+          // Gabungkan tanggal dan waktu reservasi dari form
+          const reservationDateTime = new Date(
+            `${reservation.reservationDate}T${reservation.reservationTime}`
+          ).toISOString();
+
+          const newReservation = {
+            ...reservation,
+            status: "Menunggu",
+            timestamp: new Date().toISOString(),
+            id: Date.now().toString(),
+            reservationId: reservationId,
+            reservationDateTime: reservationDateTime,
+          };
+
+          const updatedQueue = sortQueue([...queue, newReservation]);
+          setQueue(updatedQueue);
+          setNewReservationId(newReservation.id);
+
+          setTimeout(() => {
+            setNewReservationId(null);
+          }, 2000);
+        };
+
+        const callNext = () => {
+          if (queue.length === 0) return;
+          pushUndo();
+          const next = { ...queue[0], status: "Selesai" };
+          setHistory((prev) => [next, ...prev]);
+          setQueue((prev) => prev.slice(1));
+          setNewReservationId(next.id);
+
+          setTimeout(() => {
+            setNewReservationId(null);
+          }, 2000);
+        };
+
+        const undo = () => {
+          if (undoStack.length === 0) return;
+          setRedoStack((prev) => [
+            { queue: [...queue], history: [...history] },
+            ...prev,
+          ]);
+          const last = undoStack[undoStack.length - 1];
+          setQueue(last.queue);
+          setHistory(last.history);
+          setUndoStack((prev) => prev.slice(0, -1));
+        };
+
+        const redo = () => {
+          if (redoStack.length === 0) return;
+          setUndoStack((prev) => [
+            ...prev,
+            { queue: [...queue], history: [...history] },
+          ]);
+          const next = redoStack[0];
+          setQueue(next.queue);
+          setHistory(next.history);
+          setRedoStack((prev) => prev.slice(1));
+        };
+
+        const clearHistory = () => {
+          pushUndo();
+          setHistory([]);
+        };
+
+        const applySorting = (sortMethod) => {
+          setSortType(sortMethod);
+          const sortedQueue = sortQueue(queue, sortMethod);
+          setQueue(sortedQueue);
+        };
+
+        return e(
+          ReservationContext.Provider,
+          {
+            value: {
+              queue,
+              history,
+              addReservation,
+              callNext,
+              undo,
+              redo,
+              clearHistory,
+              undoStack,
+              redoStack,
+              newReservationId,
+              sortType,
+              applySorting,
+            },
+          },
+          children
+        );
+      }
+
+      // Komponen Typewriter Title
+      function TypewriterTitle() {
+        const [displayText, setDisplayText] = useState("");
+        const [index, setIndex] = useState(0);
+        const [isDeleting, setIsDeleting] = useState(false);
+        const fullText = "Reservasi Restoran";
+
+        useEffect(() => {
+          const timeout = setTimeout(
+            () => {
+              if (!isDeleting && index < fullText.length) {
+                setDisplayText(fullText.substring(0, index + 1));
+                setIndex(index + 1);
+              } else if (!isDeleting && index === fullText.length) {
+                setTimeout(() => setIsDeleting(true), 2000);
+              } else if (isDeleting && index > 0) {
+                setDisplayText(fullText.substring(0, index - 1));
+                setIndex(index - 1);
+              } else if (isDeleting && index === 0) {
+                setIsDeleting(false);
+              }
+            },
+            isDeleting ? 50 : 150
+          );
+          return () => clearTimeout(timeout);
+        }, [index, isDeleting, fullText]);
+
+        return e(
+          "h1",
+          { className: "app-title" },
+          e("span", { className: "rotating-star" }, "★"),
+          e(
+            "span",
+            { className: "title-text" },
+            displayText,
+            e("span", { className: "blinking-cursor" }, "|")
+          ),
+          e("span", { className: "rotating-star" }, "★")
+        );
+      }
+
+      // Komponen Utama Aplikasi
+      function App() {
+        const [form, setForm] = useState({
+          name: "",
+          phone: "",
+          people: "",
+          note: "",
+          customerType: "",
+          reservationDate: "",
+          reservationTime: "",
+        });
+        const [selectedReservation, setSelectedReservation] = useState(null);
+        const {
+          queue,
+          history,
+          addReservation,
+          callNext,
+          undo,
+          redo,
+          clearHistory,
+          undoStack,
+          redoStack,
+          newReservationId,
+          sortType,
+          applySorting,
+        } = useReservation();
+
+        const handleReserve = () => {
+          if (
+            !form.name.trim() ||
+            !form.phone.trim() ||
+            !form.people.trim() ||
+            !form.customerType ||
+            !form.reservationDate ||
+            !form.reservationTime
+          ) {
+            alert("Harap lengkapi semua field yang wajib diisi!");
+            return;
+          }
+
+          // Validasi: tanggal tidak boleh di masa lalu
+          const reservationDateTime = new Date(
+            `${form.reservationDate}T${form.reservationTime}`
+          );
+          const now = new Date();
+
+          if (reservationDateTime < now) {
+            alert(
+              "Tidak bisa melakukan reservasi untuk tanggal/waktu yang sudah lewat!"
+            );
+            return;
+          }
+
+          addReservation({
+            ...form,
+            reservationDate: form.reservationDate,
+            reservationTime: form.reservationTime,
+            isVIP: form.customerType === "vip",
+          });
+          setForm({
+            name: "",
+            phone: "",
+            people: "",
+            note: "",
+            customerType: "",
+            reservationDate: "",
+            reservationTime: "",
+          });
+        };
+
+        const ReservationCard = ({ data, isNew = false }) => {
+          const reservationDate = new Date(
+            data.reservationDateTime
+          ).toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+
+          const reservationTime = new Date(
+            data.reservationDateTime
+          ).toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+          return e(
+            "div",
+            {
+              className: `reservation-card ${data.isVIP ? "vip" : ""} ${
+                isNew ? "animate-in" : ""
+              }`,
+              onClick: () => setSelectedReservation(data),
+            },
+            e(
+              "div",
+              { className: "card-header" },
+              e("b", null, data.name),
+              data.isVIP && e("span", { className: "vip-badge" }, "VIP"),
+              e(
+                "span",
+                {
+                  className: `status-badge ${
+                    data.status === "Menunggu"
+                      ? "badge-waiting"
+                      : "badge-completed"
+                  }`,
+                },
+                data.status
+              )
+            ),
+            e("div", { className: "card-detail" }, `${data.people} orang`),
+            e("div", { className: "card-detail" }, data.phone),
+            e("div", { className: "card-detail" }, `ID: ${data.reservationId}`),
+            e(
+              "div",
+              { className: "card-detail" },
+              `${reservationDate} ${reservationTime}`
+            )
+          );
+        };
+
+        const ReservationModal = ({ reservation, onClose, onCall }) => {
+          if (!reservation) return null;
+
+          const reservationDate = new Date(
+            reservation.reservationDateTime
+          ).toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+
+          const reservationTime = new Date(
+            reservation.reservationDateTime
+          ).toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+          return e(
+            "div",
+            {
+              className: "modal-overlay",
+              onClick: onClose,
+            },
+            e(
+              "div",
+              {
+                className: "modal-content",
+                onClick: (e) => e.stopPropagation(),
+              },
+              e(
+                "div",
+                { className: "modal-header" },
+                e(
+                  "div",
+                  { className: "modal-title" },
+                  "1. Panggil Antrian Berikutnya"
+                ),
+                e("div", { className: "modal-subtitle" }, "Reservasi")
+              ),
+
+              e(
+                "div",
+                { className: "modal-body" },
+                e(
+                  "div",
+                  {
+                    style: {
+                      textAlign: "center",
+                      fontSize: "1.1rem",
+                      fontWeight: "600",
+                      color: "#bfa14a",
+                      marginBottom: "16px",
+                    },
+                  },
+                  `${reservationDate} ${reservationTime}`
+                ),
+
+                e(
+                  "div",
+                  { className: "reservation-details" },
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Nama Pemesan:"),
+                    e("span", { className: "detail-value" }, reservation.name)
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Nomor Pemesan:"),
+                    e("span", { className: "detail-value" }, reservation.phone)
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "ID Reservasi:"),
+                    e(
+                      "span",
+                      { className: "detail-value" },
+                      reservation.reservationId
+                    )
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Jumlah Orang:"),
+                    e(
+                      "span",
+                      { className: "detail-value" },
+                      `${reservation.people} Orang`
+                    )
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Tipe Tamu:"),
+                    e(
+                      "span",
+                      { className: "detail-value" },
+                      reservation.isVIP ? "(VIP)" : "(Biasa)"
+                    )
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Status:"),
+                    e(
+                      "span",
+                      { className: "detail-value" },
+                      `(${reservation.status})`
+                    )
+                  ),
+                  e(
+                    "div",
+                    { className: "detail-row" },
+                    e("span", { className: "detail-label" }, "Tanggal & Jam:"),
+                    e(
+                      "span",
+                      { className: "detail-value" },
+                      `${reservationDate} ${reservationTime}`
+                    )
+                  )
+                )
+              ),
+
+              e(
+                "div",
+                { className: "modal-footer" },
+                e(
+                  "button",
+                  {
+                    className: "btn btn-primary btn-call",
+                    onClick: () => {
+                      window.open(`tel:${reservation.phone}`, "_self");
+                    },
+                  },
+                  "Hubungi Pemesan"
+                ),
+                e(
+                  "button",
+                  {
+                    className: "btn btn-primary btn-close",
+                    onClick: onClose,
+                  },
+                  "Tutup Detail"
+                )
+              )
+            )
+          );
+        };
+
+        // Set default date to today and time to next hour
+        useEffect(() => {
+          const today = new Date().toISOString().split("T")[0];
+          const now = new Date();
+          const nextHour = new Date(now.getTime() + 60 * 60 * 1000); // 1 jam dari sekarang
+          const currentTime = `${nextHour
+            .getHours()
+            .toString()
+            .padStart(2, "0")}:${nextHour
+            .getMinutes()
+            .toString()
+            .padStart(2, "0")}`;
+
+          setForm((prev) => ({
+            ...prev,
+            reservationDate: today,
+            reservationTime: currentTime,
+          }));
+        }, []);
+
+        return e(
+          "div",
+          { className: "app-container" },
+          e(TypewriterTitle),
+
+          e(
+            "div",
+            { className: "queue-info" },
+            e("b", null, "Queue & Sorting Operations"),
+            e(
+              "div",
+              { className: "queue-stats" },
+              e(
+                "div",
+                { className: "stat-item" },
+                e("span", null, "Front:"),
+                e("span", null, queue.length > 0 ? queue[0].name : "-")
+              ),
+              e(
+                "div",
+                { className: "stat-item" },
+                e("span", null, "Back:"),
+                e(
+                  "span",
+                  null,
+                  queue.length > 0 ? queue[queue.length - 1].name : "-"
+                )
+              ),
+              e(
+                "div",
+                { className: "stat-item" },
+                e("span", null, "Size:"),
+                e("span", null, queue.length)
+              ),
+              e(
+                "div",
+                { className: "stat-item" },
+                e("span", null, "Dequeue Count:"),
+                e("span", null, history.length)
+              )
+            )
+          ),
+
+          e(
+            "div",
+            { className: "action-buttons" },
+            e(
+              "button",
+              {
+                className: "btn btn-undo",
+                onClick: undo,
+                disabled: undoStack.length === 0,
+              },
+              "Undo"
+            ),
+            e(
+              "button",
+              {
+                className: "btn btn-redo",
+                onClick: redo,
+                disabled: redoStack.length === 0,
+              },
+              "Redo"
+            ),
+            e(
+              "button",
+              {
+                className: "btn btn-clear",
+                onClick: clearHistory,
+              },
+              "Clear History"
+            )
+          ),
+
+          e(
+            "div",
+            { className: "reservation-form" },
+            e(
+              "div",
+              { className: "form-row" },
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Nama Lengkap"),
+                e("input", {
+                  type: "text",
+                  className: "form-control",
+                  placeholder: "Contoh: Andi Wijaya",
+                  value: form.name,
+                  onChange: (e) => setForm({ ...form, name: e.target.value }),
+                })
+              ),
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "No. Telepon"),
+                e("input", {
+                  type: "tel",
+                  className: "form-control",
+                  placeholder: "08xxxxxxxxxx",
+                  value: form.phone,
+                  onChange: (e) => setForm({ ...form, phone: e.target.value }),
+                })
+              )
+            ),
+
+            e(
+              "div",
+              { className: "form-row" },
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Jumlah Orang"),
+                e("input", {
+                  type: "number",
+                  className: "form-control",
+                  placeholder: "Misal: 4",
+                  min: "1",
+                  value: form.people,
+                  onChange: (e) => setForm({ ...form, people: e.target.value }),
+                })
+              ),
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Tanggal Reservasi"),
+                e("input", {
+                  type: "date",
+                  className: "form-control",
+                  value: form.reservationDate,
+                  min: new Date().toISOString().split("T")[0],
+                  onChange: (e) =>
+                    setForm({ ...form, reservationDate: e.target.value }),
+                })
+              )
+            ),
+
+            e(
+              "div",
+              { className: "form-row" },
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Waktu Reservasi"),
+                e("input", {
+                  type: "time",
+                  className: "form-control",
+                  value: form.reservationTime,
+                  onChange: (e) =>
+                    setForm({ ...form, reservationTime: e.target.value }),
+                })
+              ),
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Tipe Tamu"),
+                e(
+                  "select",
+                  {
+                    className: "customer-type-select",
+                    value: form.customerType,
+                    onChange: (e) =>
+                      setForm({ ...form, customerType: e.target.value }),
+                  },
+                  e("option", { value: "" }, "-- Pilih Tipe Tamu --"),
+                  e("option", { value: "reguler" }, "Tamu Reguler"),
+                  e("option", { value: "vip" }, "Tamu VIP")
+                )
+              )
+            ),
+
+            e(
+              "div",
+              { className: "form-row" },
+              e(
+                "div",
+                { className: "form-group" },
+                e("label", null, "Catatan (Opsional)"),
+                e("input", {
+                  type: "text",
+                  className: "form-control",
+                  placeholder: "Permintaan khusus",
+                  value: form.note,
+                  onChange: (e) => setForm({ ...form, note: e.target.value }),
+                })
+              )
+            ),
+
+            e(
+              "button",
+              {
+                className: "btn btn-primary",
+                onClick: handleReserve,
+              },
+              "Reservasi Sekarang (Enqueue)"
+            )
+          ),
+
+          e(
+            "div",
+            { className: "queues-container" },
+            e(
+              "div",
+              { className: "queue-section" },
+              e(
+                "h2",
+                { className: "queue-title" },
+                "Antrian Saat Ini",
+                e("span", { className: "queue-count" }, queue.length)
+              ),
+
+              // Kontrol urutan antrian dalam bentuk dropdown
+              e(
+                "div",
+                {
+                  className: "form-group",
+                  style: {
+                    marginBottom: "15px",
+                  },
+                },
+                e(
+                  "label",
+                  {
+                    style: {
+                      fontSize: "0.95rem",
+                      marginBottom: "8px",
+                      display: "block",
+                    },
+                  },
+                  "Urutkan Antrian Berdasarkan:"
+                ),
+                e(
+                  "select",
+                  {
+                    className: "sort-type-select",
+                    value: sortType,
+                    onChange: (e) => applySorting(e.target.value),
+                  },
+                  e("option", { value: "" }, "-- Pilih Urutan Antrian --"),
+                  e(
+                    "option",
+                    { value: "priority" },
+                    "Prioritas Tamu (VIP dulu)"
+                  ),
+                  e(
+                    "option",
+                    { value: "time" },
+                    "Waktu Reservasi (Terlama dulu)"
+                  ),
+                  e(
+                    "option",
+                    { value: "date" },
+                    "Tanggal Reservasi (Terdekat dulu)"
+                  ),
+                  e(
+                    "option",
+                    { value: "people" },
+                    "Jumlah Orang (Terbanyak dulu)"
+                  )
+                )
+              ),
+
+              e(
+                "div",
+                { className: "queue-list" },
+                queue.length === 0
+                  ? e(
+                      "div",
+                      { className: "empty-message" },
+                      "Belum ada antrian"
+                    )
+                  : queue.map((reservation) =>
+                      e(ReservationCard, {
+                        key: reservation.id,
+                        data: reservation,
+                        isNew:
+                          reservation.id === newReservationId &&
+                          reservation.status === "Menunggu",
+                      })
+                    )
+              ),
+              e(
+                "button",
+                {
+                  className: "btn btn-primary",
+                  onClick: callNext,
+                  disabled: queue.length === 0,
+                  style: { marginTop: "15px" },
+                },
+                "Panggil Antrian Berikutnya (Dequeue)"
+              )
+            ),
+
+            e(
+              "div",
+              { className: "queue-section" },
+              e(
+                "h2",
+                { className: "queue-title" },
+                "Riwayat Dequeue",
+                e("span", { className: "queue-count" }, history.length)
+              ),
+              e(
+                "div",
+                { className: "queue-list" },
+                history.length === 0
+                  ? e(
+                      "div",
+                      { className: "empty-message" },
+                      "Belum ada riwayat"
+                    )
+                  : history.map((reservation) =>
+                      e(ReservationCard, {
+                        key: reservation.id,
+                        data: reservation,
+                        isNew:
+                          reservation.id === newReservationId &&
+                          reservation.status === "Selesai",
+                      })
+                    )
+              )
+            )
+          ),
+
+          selectedReservation &&
+            e(ReservationModal, {
+              reservation: selectedReservation,
+              onClose: () => setSelectedReservation(null),
+              onCall: () =>
+                window.open(`tel:${selectedReservation.phone}`, "_self"),
+            })
+        );
+      }
+
+      function Root() {
+        return e(ReservationProvider, null, e(App));
+      }
+
+      // Render aplikasi
+      const root = createRoot(document.getElementById("root"));
+      root.render(e(Root));
+    </script>
+  </body>
+</html>
